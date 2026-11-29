@@ -19,7 +19,9 @@ flowchart LR
 
 Im Student Recruitment und Admissions-Management einer Hochschule gehen täglich zahlreiche wiederkehrende Anfragen zu Studiengängen, Zulassungsvoraussetzungen, Studiengebühren, Stipendien und Fristen ein. Die manuelle Recherche in verschiedenen Programmbeschreibungen, die Zuordnung zu den jeweiligen Programmverantwortlichen und das Ausformulieren individueller Antworten binden wertvolle Beratungszeit.
 
-Ziel dieses Projekts ist ein **Human-in-the-Loop-Assistent**, der eingehende Studieninteressenten-E-Mails automatisch vorverarbeitet, faktenbasiert beantwortet und als fertig vorformulierten Entwurf im Gmail-Postfach ablegt. Im Gegensatz zu einem klassischen PDF-basierten Chatbot-Ansatz, bei dem statische Broschüren in Pinecone hinterlegt werden, dient hier bewusst die **offizielle Hochschul-Webseite als „Single Source of Truth“**. Durch **monatliche Web-Scrapes** bleibt die Wissensbasis kontinuierlich synchron mit aktuellen Fristen, Studiengebühren und Programminhalten – und damit auch ohne technische Vorkenntnisse pflegbar bleibt, steuert das Student Recruitment Team die zu indexierenden Webseiten eigenständig über eine zentrale **Google Sheets-Tabelle**. Die finale Freigabe vor dem Versand bleibt bewusst beim Beratungsteam bzw. den Programmverantwortlichen.
+Ziel dieses Projekts ist ein **Human-in-the-Loop-Assistent**, der eingehende Studieninteressenten-E-Mails automatisch vorverarbeitet, faktenbasiert beantwortet und als fertig vorformulierten Entwurf im Gmail-Postfach ablegt. Im Gegensatz zu einem klassischen PDF-basierten Chatbot-Ansatz, bei dem statische Broschüren in Pinecone hinterlegt werden, dient hier bewusst die **offizielle Hochschul-Webseite als „Single Source of Truth“**.
+
+ Durch **monatliche Web-Scrapes** bleibt die Wissensbasis kontinuierlich synchron mit aktuellen Fristen, Studiengebühren und Programminhalten – und damit auch ohne technische Vorkenntnisse pflegbar bleibt, steuert das Student Recruitment Team die zu indexierenden Webseiten eigenständig über eine zentrale **Google Sheets-Tabelle**. Die finale Freigabe vor dem Versand bleibt bewusst beim Beratungsteam bzw. den Programmverantwortlichen.
 
 ## 2. Lösungsübersicht
 
@@ -67,6 +69,11 @@ Während statische PDF-Dokumente in klassischen RAG-Setups schnell veralten, nut
 1. **Neue Seite aufnehmen:** URL in eine neue Zeile unter `url` eintragen, Studiengang und Kategorie ergänzen und `active` auf `TRUE` setzen.
 2. **Inhalte aktualisieren:** Wurde eine Webseite im CMS geändert, einfach das Häkchen bei `active` belassen – beim nächsten monatlichen Scrape werden die Vektoren automatisch erneuert.
 3. **Veraltete Seite deaktivieren:** `active` auf `FALSE` setzen, damit die Seite künftig nicht mehr berücksichtigt wird.
+
+![Google Sheets Steuerungstabelle Quellen](assets/Google_Sheets_Steuerungstabelle_Quellen.png)
+
+![Google Sheets Steuerungstabelle Anleitung](assets/Google_Sheets_Steuerungstabelle_Anleitung.png)
+
 
 </details>
 
