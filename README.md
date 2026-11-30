@@ -86,7 +86,14 @@ Während statische PDF-Dokumente in klassischen RAG-Setups schnell veralten, nut
 
 ### Schritt 2: E-Mail-Eingang & Klassifizierung
 
-Der `Gmail Trigger` erkennt neue E-Mails im Postfach. Ein vorgeschalteter `Information Extractor` (gestützt auf ein leichtgewichtiges Gemini-Modell) prüft Relevanz, Sprache sowie betroffene Studiengänge und filtert Spam oder automatische Abwesenheitsnotizen heraus.
+Der `Gmail Trigger` erkennt neue E-Mails im Postfach. Ein vorgeschalteter `Information Extractor` (gestützt auf ein Gemini-Modell) prüft auf Programm, Hauptthema, Sprache und Sonderfälle, die in jeden Fall noch mal gesondert klassifziert und von einem Mitarbeiter begutachtet werden müssen.
+
+| Attribut (`Attribute Name`) | Datentyp (`Type`) | Pflichtfeld | Beschreibung & erlaubte Werte |
+| :--- | :--- | :--- | :--- |
+| `study_program` | `String` | Ja | Erkannter KLU-Studiengang (`BScBBA`, `MScGL`, `MScMGT`, `MScBADS`, `MBA` oder `unknown`) |
+| `category` | `String` | Ja | Hauptthema der Anfrage (`tuition_and_financing`, `admissions_and_deadlines`, `curriculum_and_tracks`, `general_or_unclear` oder `escalation_human`) |
+| `language` | `String` | Ja | Sprache der E-Mail (`en` oder `de`) |
+| `needs_human_review` | `Boolean` | Ja | `true` bei Beschwerden, sensiblen Sonderfällen, mehrdeutigen Anfragen oder Fällen, die menschliche Beurteilung erfordern; sonst `false` |
 
 ### Schritt 3: RAG-Recherche, Programm-Tagging & Structured Output
 
