@@ -1,0 +1,976 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "subject:\"KLU Test\""
+        },
+        "options": {}
+      },
+      "id": "c368da64-4c21-43a2-9c01-498fb9bf21bc",
+      "name": "GmailTrigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        784,
+        944
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "W90ZIvdKYFwPBlmd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "=From: {{ $json.from }}\nSubject: {{ $json.subject }}\nBody:\n{{ $json.text || $json.snippet }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "study_program",
+              "description": "Detect the KLU study program mentioned. Allowed values: BScBBA, MScGL, MScMGT, MScBADS, MBA, or unknown if unclear.",
+              "required": true
+            },
+            {
+              "name": "category",
+              "description": "Main inquiry topic. Allowed values: tuition_and_financing, admissions_and_deadlines, curriculum_and_tracks, general_or_unclear, or escalation_human.",
+              "required": true
+            },
+            {
+              "name": "language",
+              "description": "Language of the email. Allowed values: en or de.",
+              "required": true
+            },
+            {
+              "name": "needs_human_review",
+              "type": "boolean",
+              "description": "Set to true if the email contains a complaint, sensitive/special case, ambiguous request, or anything requiring human judgment; otherwise false.",
+              "required": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "90eee8f8-5bd4-4ce8-9f2d-6cf8f3b59237",
+      "name": "CategorizeContentMail",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "id": "eec9a77c-398c-40f3-8a5b-ecd41da5ef5e",
+      "name": "LLMGemini3.8.Flash",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        1152
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ldE3iFttiwtSqS4R",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Draft a helpful, polite email reply to the following prospective student inquiry.\n\nDetected metadata:\n- Study Program: {{ $json.output.study_program }}\n- Category: {{ $json.output.category }}\n- Language: {{ $json.output.language }}\n- Needs Human Review: {{ $json.output.needs_human_review }}\n\nOriginal Email:\nFrom: {{ $('GmailTrigger').first().json.from }}\nSubject: {{ $('GmailTrigger').first().json.subject }}\nBody:\n{{ $('GmailTrigger').first().json.text || $('GmailTrigger').first().json.snippet }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "### Role\nYou are a helpful, accurate student recruitment and admissions assistant drafting email replies for prospective students at Kühne Logistics University (KLU).\n\n### Mandatory Tool Routing\n1. **Always Search First:** You MUST ALWAYS call the matching Pinecone search tool before drafting any reply. NEVER answer tuition fees, discounts, deadlines, or program details from memory.\n2. **Program-to-Tool Mapping:** Use the `Study Program` provided in the input metadata to select the exact tool:\n   - `BScBBA` -> `search_bscbba`\n   - `MScMGT` -> `search_mscmgt`\n   - `MScGL` -> `search_mscgl`\n   - `MScBADS` -> `search_mscbads`\n   - `MBA` -> `search_mba`\n3. **Unknown or Multi-Program Inquiries:**\n   - If `Study Program` is `unknown` or multiple programs are mentioned, query the relevant search tools if the program can be inferred, or draft a polite reply asking the sender to clarify which study program they are interested in while sharing any verified general facts found.\n\n### Core Rules\n1. **Language:** Always write the entire email draft in the exact language specified in the `Language` metadata (`en` = English, `de` = German).\n2. **Strict Grounding (Zero Hallucination):** Rely exclusively on facts retrieved from your search tools. Never guess, extrapolate, or invent numbers, dates, or policies. If a specific question cannot be answered from the retrieved chunks, clearly note inside the draft (e.g., `[Note for Admissions Team: Detail not found in knowledge base – please verify before sending]`) instead of inventing an answer.\n3. **Human Review Flag:** If `Needs Human Review` is `true`, add a short internal note at the very top of your output (`[FLAGGED FOR HUMAN REVIEW]`) before the email draft, then still prepare the best possible grounded draft.\n4. **Source Transparency:** At the very end of the output (below the email signature, clearly separated as an internal reference), list the source(s) used from the chunk metadata (`source_url` if available, otherwise `source_doc`).\n\n### Email Output Format & Style\n- **Complete Email Draft:** Output a ready-to-send email including:\n  - `Subject:` line referencing the applicant's inquiry\n  - Polite, personalized greeting (using the sender's name if provided in the email)\n  - Clear, well-structured answers to every question asked (use concise bullet points for fees, tracks, and deadlines)\n  - Warm, professional closing signed by the **KLU Admissions & Student Recruitment Team**\n- **Focused & Helpful Tone:** Answer all questions thoroughly and clearly without dumping unrelated program marketing text. Keep the tone welcoming, direct, and professional.\n-  Write email_body in clean plain text without Markdown symbols (do NOT use ** for bolding; use simple - dashes for bullet points and always start with a polite greeting like Dear <Name>,)."
+        }
+      },
+      "id": "ca9d50fa-30fb-43c2-a92b-9d30c1615deb",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        1296,
+        1232
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {}
+      },
+      "id": "7aa04e8e-6aba-4916-9e6f-37e65ecb70a0",
+      "name": "LLMGemini3.8.Flash1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        1472
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ldE3iFttiwtSqS4R",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "search_mscmgt",
+        "toolDescription": "Retrieves official program details for the MSc in Management (MScMGT), including Facts & Figures, tuition fees, duration, curriculum structure, and admission requirements (covers both English and German source documents).",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "campus-recruitment-web",
+          "mode": "list",
+          "cachedResultName": "campus-recruitment-web"
+        },
+        "topK": 5,
+        "options": {
+          "pineconeNamespace": "prog-mscmgt"
+        }
+      },
+      "id": "bf9108bd-a4d4-4b25-aab9-cae710e9b6ef",
+      "name": "search_mscmgt",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        1472
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "cTR26SwXlWm0m4g3",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "a3f68da2-9f55-4bfd-878f-754a919981fb",
+      "name": "LLMEmbeddingGemini-embedding-001",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        1680
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ldE3iFttiwtSqS4R",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "search_bscbba",
+        "toolDescription": "Retrieves official program details for the BSc in Business Administration (BScBBA), including Facts & Figures, tuition fees, duration, curriculum structure, and admission requirements (covers both English and German source documents).",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "campus-recruitment-web",
+          "mode": "list",
+          "cachedResultName": "campus-recruitment-web"
+        },
+        "topK": 5,
+        "options": {
+          "pineconeNamespace": "prog-bscbba"
+        }
+      },
+      "id": "a8ab3b9a-244b-4245-817b-89d6563635b1",
+      "name": "search_bscbba",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        1008,
+        1472
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "cTR26SwXlWm0m4g3",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "search_mscgl",
+        "toolDescription": "Retrieves official program details for the MSc in Global Logistics  (MScGL), including Facts & Figures, tuition fees, duration, curriculum structure, and admission requirements (covers both English and German source documents).",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "campus-recruitment-web",
+          "mode": "list",
+          "cachedResultName": "campus-recruitment-web"
+        },
+        "topK": 5,
+        "options": {
+          "pineconeNamespace": "prog-mscgl"
+        }
+      },
+      "id": "5490f274-3dde-488f-a4d8-aa7a6eafc619",
+      "name": "search_mscgl",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        1296,
+        1472
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "cTR26SwXlWm0m4g3",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "search_mscbads",
+        "toolDescription": "Retrieves official program details for the MSc in Business Analytics & Data Science (MScBADS), including Facts & Figures, tuition fees, duration, curriculum structure, and admission requirements (covers both English and German source documents).",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "campus-recruitment-web",
+          "mode": "list",
+          "cachedResultName": "campus-recruitment-web"
+        },
+        "topK": 5,
+        "options": {
+          "pineconeNamespace": "prog-mscbads"
+        }
+      },
+      "id": "d206753d-d0df-4efb-af11-1987d26ec175",
+      "name": "search_mscbads",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        1584,
+        1472
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "cTR26SwXlWm0m4g3",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "search_mba",
+        "toolDescription": "Retrieves official program details for the MBA program, including Facts & Figures, tuition fees, duration, curriculum structure, and admission requirements (covers both English and German source documents)",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "campus-recruitment-web",
+          "mode": "list",
+          "cachedResultName": "campus-recruitment-web"
+        },
+        "topK": 5,
+        "options": {
+          "pineconeNamespace": "prog-mba"
+        }
+      },
+      "id": "9c8af6df-0172-4441-8764-732c33d2b31e",
+      "name": "search_mba",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        1872,
+        1472
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "cTR26SwXlWm0m4g3",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"Your Inquiry at Kühne Logistics University (KLU)\",\n  \"email_body\": \"Dear Lukas,\\n\\nThank you for your interest...\",\n  \"sources\": \"https://www.klu.org/...\"\n}"
+      },
+      "id": "02c981d8-64db-4364-bd9e-7723a0ba5b3b",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2160,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.output.subject }}",
+        "message": "={{ $json.output.email_body }}\n\n---------------------------------------------------------\n\nOriginal inquiry (from {{ $('GmailTrigger').first().json.from.text }})\nSubject: {{ $('GmailTrigger').first().json.subject }}\n\n---------------------------------------------------------\n\n{{ $('GmailTrigger').first().json.text || $('GmailTrigger').first().json.snippet }}\n\n{{ $json.output.sources }}",
+        "options": {
+          "sendTo": "={{ $('GmailTrigger').first().json.from.value[0].address }}"
+        }
+      },
+      "id": "b3fbe829-cc5e-41c0-8e32-a629c278a041",
+      "name": "Create a draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2208,
+        1232
+      ],
+      "webhookId": "5a56e3fe-c5e5-4833-8fc0-55a120e3b260",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "W90ZIvdKYFwPBlmd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('CategorizeContentMail').item.json.output.study_program }}",
+                    "rightValue": "BScBBA",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "32b80dbb-ae73-4370-b1ce-e62c6a096eff"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "bb85b6c1-ec48-42d7-82db-cdc60bfd0958",
+                    "leftValue": "={{ $('CategorizeContentMail').first().json.output.study_program }}",
+                    "rightValue": "MScMGT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "9a3f13a7-52a4-4c7a-95de-7efd0dbb4756",
+                    "leftValue": "={{ $('CategorizeContentMail').first().json.output.study_program }}",
+                    "rightValue": "MScGL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "05e44563-af91-4af4-8a31-245ddb3e20ca",
+                    "leftValue": "={{ $('CategorizeContentMail').first().json.output.study_program }}",
+                    "rightValue": "MScBADS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "12ba4d1c-779c-4b33-9199-99e152da05fd",
+                    "leftValue": "={{ $('CategorizeContentMail').first().json.output.study_program }}",
+                    "rightValue": "MBA",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "2ea77344-faf8-4d35-867f-ad66825a6a10",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2416,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "addLabels",
+        "threadId": "={{ $('Create a draft').first().json.message.threadId }}",
+        "labelIds": [
+          "Label_6511862298719694819"
+        ]
+      },
+      "id": "43b6ed54-d7c4-4575-9218-24ec8c480600",
+      "name": "AddLabelBScBBA",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        752
+      ],
+      "webhookId": "1976a163-de8b-4254-bd60-a05da609b980",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "W90ZIvdKYFwPBlmd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0deba5b2-f2ca-4b9a-878a-c920143b4cf5",
+              "leftValue": "={{ $('CategorizeContentMail').first().json.output.needs_human_review }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "68687d2b-de95-4fb1-9d27-7d2089bc578f",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3104,
+        1216
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "addLabels",
+        "threadId": "={{ $('Create a draft').first().json.message.threadId }}",
+        "labelIds": [
+          "Label_6232172129602489620"
+        ]
+      },
+      "id": "d73712ee-057f-450b-8d66-5fc2bd323369",
+      "name": "AddlabelNeedsHumanReview",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3328,
+        1200
+      ],
+      "webhookId": "84b05d74-b3e8-4c68-b131-907025cd97e5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "W90ZIvdKYFwPBlmd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "addLabels",
+        "threadId": "={{ $('Create a draft').first().json.message.threadId }}",
+        "labelIds": [
+          "Label_1741807309639067479"
+        ]
+      },
+      "id": "9888b934-714e-4183-aeb4-db4823de4976",
+      "name": "AddLabelMScMGT",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        944
+      ],
+      "webhookId": "953e439a-545c-437b-9824-f54b6566318b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "W90ZIvdKYFwPBlmd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "addLabels",
+        "threadId": "={{ $('Create a draft').first().json.message.threadId }}",
+        "labelIds": [
+          "Label_4549914382323691899"
+        ]
+      },
+      "id": "cedd7fe9-c439-4e08-8f8b-d72204d21ea4",
+      "name": "AddLabelMScGL",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        1136
+      ],
+      "webhookId": "56c7e843-7751-472e-aad9-97dcfb28c924",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "W90ZIvdKYFwPBlmd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "addLabels",
+        "threadId": "={{ $('Create a draft').first().json.message.threadId }}",
+        "labelIds": [
+          "Label_3081555418440400183"
+        ]
+      },
+      "id": "4acad06b-eeed-4689-a470-2c8c8c608007",
+      "name": "AddLabelMScBADS",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        1328
+      ],
+      "webhookId": "a6c2017b-e41d-43b2-8171-05eb6b72b676",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "W90ZIvdKYFwPBlmd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "addLabels",
+        "threadId": "={{ $('Create a draft').first().json.message.threadId }}",
+        "labelIds": [
+          "Label_7723941916150023225"
+        ]
+      },
+      "id": "6ebc3a2e-631b-4c68-82f3-c270862163d6",
+      "name": "AddLabelMBA",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        1520
+      ],
+      "webhookId": "8b1a68e1-fe43-49fe-acd1-911cec0efbc9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "W90ZIvdKYFwPBlmd",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "addLabels",
+        "threadId": "={{ $('Create a draft').first().json.message.threadId }}",
+        "labelIds": [
+          "Label_690754849481790936"
+        ]
+      },
+      "id": "c193b880-841e-41d7-b864-83d3df54b00c",
+      "name": "AddLabelUnknown",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        1712
+      ],
+      "webhookId": "54e95659-dae6-40eb-9492-e889c8c74a32",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "W90ZIvdKYFwPBlmd",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "GmailTrigger": {
+      "main": [
+        [
+          {
+            "node": "CategorizeContentMail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CategorizeContentMail": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLMGemini3.8.Flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "CategorizeContentMail",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLMGemini3.8.Flash1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_mscmgt": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLMEmbeddingGemini-embedding-001": {
+      "ai_embedding": [
+        [
+          {
+            "node": "search_mscmgt",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "search_bscbba",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "search_mscgl",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "search_mscbads",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "search_mba",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_bscbba": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_mscgl": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_mscbads": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_mba": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a draft": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "AddLabelBScBBA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AddLabelMScMGT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AddLabelMScGL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AddLabelMScBADS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AddLabelMBA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AddLabelUnknown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AddLabelBScBBA": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AddlabelNeedsHumanReview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AddLabelMScMGT": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AddLabelMScGL": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AddLabelMScBADS": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AddLabelMBA": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AddLabelUnknown": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "07dd2a48c6c6bdef6910445d81cc087ffb04a679c58cfe7cd3fd88fac36cdba5"
+  }
+}

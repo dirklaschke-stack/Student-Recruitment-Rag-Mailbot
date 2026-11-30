@@ -43,8 +43,8 @@ Recruitment RAG Responder
 ```text
 student-recruitment-rag-chatbot/
 ├── workflows/
-│   ├── admissions_rag_responder.example.json   # Haupt-Workflow (Trigger bis Gmail-Draft)
-│   └── website_pinecone_indexer.example.json   # Google Sheets -> Web-Scrape -> Pinecone
+│   ├── website_pinecone_indexer.example.json   # Google Sheets -> Web-Scrape -> Pinecone
+│   └── admissions_rag_responder.example.json   # Haupt-Workflow (Trigger bis Gmail-Draft)
 ├── prompts/
 │   ├── system_prompt_agent.md                  # System Message & Guardrails des AI Agenten
 │   └── output_schema.json                      # JSON-Schema für den Structured Output Parser
@@ -129,7 +129,6 @@ Body:
 ```
 
 </details>
-
 <br>
 
 <details>

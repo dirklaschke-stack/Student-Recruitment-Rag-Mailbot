@@ -1,0 +1,470 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months"
+            }
+          ]
+        }
+      },
+      "id": "06ca9e6d-9b4b-4fa1-b925-174e64a96c27",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        96,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "<YOUR_GOOGLE_SHEET_ID>",
+          "mode": "list",
+          "cachedResultName": "RAG Knowledge Base URL-Verwaltung",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<YOUR_GOOGLE_SHEET_ID>/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "URLs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<YOUR_GOOGLE_SHEET_ID>/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "active",
+              "lookupValue": "={{true}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eec94737-460c-4f30-93c1-f51dba632076",
+      "name": "GetUrlAndProgramCode",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        320,
+        -128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "<YOUR_GOOGLE_SHEETS_CREDENTIAL_ID>",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "2822c39f-8be7-4bef-830c-b331903b102a",
+      "name": "DoNothing",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        768,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://<YOUR_PINECONE_INDEX_HOST>/vectors/delete",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "pineconeApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"deleteAll\": true,\n  \"namespace\": \"prog-{{ $('LoopOverItems').item.json.program_code.toLowerCase() }}\"\n}",
+        "options": {}
+      },
+      "id": "0c94d61d-216e-47d6-8746-7727b3003aae",
+      "name": "DeleteNameSpaceInPincone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        768,
+        -128
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "<YOUR_PINECONE_CREDENTIAL_ID>",
+          "name": "Pinecone account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v2/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"url\": \"{{ $('LoopOverItems').item.json.url }}\",\n  \"formats\": [\"markdown\"],\n  \"onlyMainContent\": true\n}",
+        "options": {}
+      },
+      "id": "aa6c34a0-6591-4d87-8aa9-4ea0cafc8e96",
+      "name": "FirecrawlScrape",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        992,
+        -128
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<YOUR_FIRECRAWL_CREDENTIAL_ID>",
+          "name": "Firecrawl Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "campus-recruitment-web",
+          "mode": "list",
+          "cachedResultName": "campus-recruitment-web"
+        },
+        "options": {
+          "pineconeNamespace": "=prog-{{ $('LoopOverItems').item.json.program_code.toLowerCase() }}"
+        }
+      },
+      "id": "b287ec38-5f3f-4638-bd5f-ac3e52c76d53",
+      "name": "InsertScrapeResultInPincone",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.4,
+      "position": [
+        1248,
+        -128
+      ],
+      "credentials": {
+        "pineconeApi": {
+          "id": "<YOUR_PINECONE_CREDENTIAL_ID>",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "c15f2591-8ba0-47f8-af51-9a658a894630",
+      "name": "EmbeddingsGoogleGemini1",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        112
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "<YOUR_GEMINI_CREDENTIAL_ID>",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.data.markdown }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source_url",
+                "value": "={{ $json.data.metadata.sourceURL }}"
+              },
+              {
+                "name": "program_code",
+                "value": "={{ $('LoopOverItems').item.json.program_code }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "7968a9ae-6073-4bf3-8a93-badb9ff0e420",
+      "name": "DefaultDataLoader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "chunkOverlap": 200,
+        "options": {}
+      },
+      "id": "41c8862b-0fa0-414a-a1d6-c985fbf8b1f6",
+      "name": "TextSplitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "<YOUR_GOOGLE_SHEET_ID>",
+          "mode": "list",
+          "cachedResultName": "RAG Knowledge Base URL-Verwaltung",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<YOUR_GOOGLE_SHEET_ID>/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "URLs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/<YOUR_GOOGLE_SHEET_ID>/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "last_indexed": "={{ $now.format('dd.MM.yyyy HH:mm') }}",
+            "url": "={{ $('LoopOverItems').item.json.url }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
+            {
+              "id": "active",
+              "displayName": "active",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "program_code",
+              "displayName": "program_code",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "program_name",
+              "displayName": "program_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "last_indexed",
+              "displayName": "last_indexed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7e347771-1070-4cb4-831e-466bb2cb87c2",
+      "name": "UpdateIndexDate",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1712,
+        48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "<YOUR_GOOGLE_SHEETS_CREDENTIAL_ID>",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "025b5025-0944-407d-bd0e-acf0fe129199",
+      "name": "LoopOverItems",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        544,
+        -128
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "GetUrlAndProgramCode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GetUrlAndProgramCode": {
+      "main": [
+        [
+          {
+            "node": "LoopOverItems",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeleteNameSpaceInPincone": {
+      "main": [
+        [
+          {
+            "node": "FirecrawlScrape",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FirecrawlScrape": {
+      "main": [
+        [
+          {
+            "node": "InsertScrapeResultInPincone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "InsertScrapeResultInPincone": {
+      "main": [
+        [
+          {
+            "node": "UpdateIndexDate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EmbeddingsGoogleGemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "InsertScrapeResultInPincone",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DefaultDataLoader": {
+      "ai_document": [
+        [
+          {
+            "node": "InsertScrapeResultInPincone",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TextSplitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "DefaultDataLoader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UpdateIndexDate": {
+      "main": [
+        [
+          {
+            "node": "LoopOverItems",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LoopOverItems": {
+      "main": [
+        [
+          {
+            "node": "DoNothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DeleteNameSpaceInPincone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
