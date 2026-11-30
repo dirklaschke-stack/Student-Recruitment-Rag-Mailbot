@@ -124,9 +124,7 @@ Body:
 ```
 
 </details>
-
 <br>
-
 <details>
 <summary><strong>System Message (Guardrails, Tool-Routing & Formatvorgaben):</strong></summary>
 
