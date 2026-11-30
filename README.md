@@ -69,12 +69,16 @@ Während statische PDF-Dokumente in klassischen RAG-Setups schnell veralten, nut
 
 ![Google Sheets Steuerungstabelle Anleitung](assets/Google_Sheets_Steuerungstabelle_Anleitung.png)
 
-
 </details>
 
 ### Schritt 2: E-Mail-Eingang & Klassifizierung
 
 Der `Gmail Trigger` erkennt neue E-Mails im Postfach. Ein vorgeschalteter `Information Extractor` (gestützt auf ein Gemini-Modell) prüft auf Programm, Hauptthema, Sprache und Sonderfälle, die in jeden Fall noch mal gesondert klassifziert und von einem Mitarbeiter begutachtet werden müssen.
+
+<details>
+<summary><strong>Schema der E-Mail-Klassifizierung</strong></summary>
+
+<br>
 
 | Attribut (`Attribute Name`) | Datentyp (`Type`) | Pflichtfeld | Beschreibung & erlaubte Werte |
 | :--- | :--- | :--- | :--- |
@@ -82,6 +86,8 @@ Der `Gmail Trigger` erkennt neue E-Mails im Postfach. Ein vorgeschalteter `Infor
 | `category` | `String` | Ja | Hauptthema der Anfrage (`tuition_and_financing`, `admissions_and_deadlines`, `curriculum_and_tracks`, `general_or_unclear` oder `escalation_human`) |
 | `language` | `String` | Ja | Sprache der E-Mail (`en` oder `de`) |
 | `needs_human_review` | `Boolean` | Ja | `true` bei Beschwerden, sensiblen Sonderfällen, mehrdeutigen Anfragen oder Fällen, die menschliche Beurteilung erfordern; sonst `false` |
+
+</details>
 
 ### Schritt 3: RAG-Recherche, Programm-Tagging & Structured Output
 
