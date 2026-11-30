@@ -106,7 +106,11 @@ Der `AI Agent` (`Gemini 3.8 Flash`) nutzt Pinecone als Tool, um gezielt nach Stu
 
 Der **`AI Agent`** (`Gemini 3.8 Flash`) erhält sowohl die extrahierten Metadaten aus `CategorizeContentMail` als auch die ursprüngliche E-Mail. Über ein gezieltes **Tool-Routing** greift der Agent je nach erkanntem Studiengang auf dedizierte Pinecone-Suchwerkzeuge (`search_bscbba`, `search_mscmgt`, `search_mscgl`, `search_mscbads`, `search_mba`) zu, bevor der `Structured Output Parser` das Ergebnis für den anschließenden Gmail-Draft (`Create a draft`) aufbereitet.
 
-**User Message (Prompt-Input des AI Agenten):**
+
+<details>
+<summary><strong>**User Message (Prompt-Input des AI Agenten):**g</strong></summary>
+
+
 
 ```text
 Draft a helpful, polite email reply to the following prospective student inquiry.
@@ -124,7 +128,11 @@ Body:
 {{ $('GmailTrigger').first().json.text \vert{}\vert{}$('GmailTrigger').first().json.snippet }}
 ```
 
-**System Message (Guardrails, Tool-Routing & Formatvorgaben):**
+</details>
+
+<details>
+<summary><strong>**System Message (Guardrails, Tool-Routing & Formatvorgaben):**g</strong></summary>
+
 
 ```markdown
 ### Role
@@ -156,6 +164,7 @@ You are a helpful, accurate student recruitment and admissions assistant draftin
 - **Focused & Helpful Tone:** Answer all questions thoroughly and clearly without dumping unrelated program marketing text. Keep the tone welcoming, direct, and professional.
 - Write email_body in clean plain text without Markdown symbols (do NOT use ** for bolding; use simple - dashes for bullet points and always start with a polite greeting like Dear <Name>,).
 ```
+</details>
 
 ## 4. Tools und Tech Stack
 
