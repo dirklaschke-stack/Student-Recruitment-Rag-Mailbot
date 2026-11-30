@@ -52,6 +52,7 @@ Während statische PDF-Dokumente in klassischen RAG-Setups schnell veralten, nut
 <details>
 <summary><strong>Aufbau der Google Sheets-Steuerungstabelle & Team-Anleitung</strong></summary>
 
+<br>
 
 | Spalte | Beispielwert | Funktion im Workflow |
 | :--- | :--- | :--- |
@@ -103,6 +104,7 @@ Der **`AI Agent`** (`Gemini 3.8 Flash`) erhält sowohl die extrahierten Metadate
 
 <details>
 <summary><strong>User Message (Prompt-Input des AI Agenten):</strong></summary>
+
 <br>
 
 ```text
@@ -122,10 +124,12 @@ Body:
 ```
 
 </details>
+
 <br>
 
 <details>
 <summary><strong>System Message (Guardrails, Tool-Routing & Formatvorgaben):</strong></summary>
+
 <br>
 
 ```markdown
