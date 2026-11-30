@@ -1,19 +1,6 @@
-# n8n Admissions RAG Assistant
+# Student Recruitemntt RAG Mailbot
 
 Automatisierter E-Mail-Antwort-Workflow für Studieninteressenten-Anfragen auf Basis von **n8n**, **Pinecone**, **Google Sheets** und **Google Gemini**, der eingehende E-Mails klassifiziert, passende Hochschul-Informationen per Vektorsuche abruft und geprüfte Antwortentwürfe inkl. Programm-Tagging, Quellenangaben und Prüfmarkern direkt in Gmail anlegt.
-
-```mermaid
-flowchart LR
-    S[Google Sheets<br/>URL-Steuerung durch Team] --> I[n8n Web-Scraper<br/>Monatlicher Scrape & Indexer]
-    I --> F[(Pinecone Vector Store<br/>Gemini Embedding 1)]
-    A[Gmail Trigger] --> B[Information Extractor<br/>Gemini Chat Model]
-    B --> C{Relevante Anfrage?}
-    C -- Nein --> D[Ignorieren / Log]
-    C -- Ja --> E[AI Agent<br/>Gemini 3.8 Flash]
-    E <--> F
-    E --> G[Structured Output Parser<br/>Programm-Tag & Review-Flag]
-    G --> H[Gmail: Create a Draft<br/>Antwort + Tags + Original + Quellen]
-```
 
 ## 1. Idee und Kontext
 
