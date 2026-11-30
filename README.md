@@ -30,6 +30,14 @@ Die Lösung besteht aus zwei entkoppelten n8n-Workflows sowie einer redaktionell
 1. **Wissensbasis-Steuerung & monatliche Indexierung (`website_pinecone_indexer.example.json`):** Statt manueller PDF-Uploads bildet die Live-Webseite die führende Datenquelle. Das Student Recruitment Team pflegt die relevanten Hochschul-URLs in einer strukturierten **Google Sheets-Datei** (inkl. hinterlegter Schritt-für-Schritt-Anleitung). Über einen **monatlichen Scrape-Lauf** liest der n8n-Workflow diese Tabelle aus, scrapt die freigegebenen Seiten, zerlegt die Inhalte in Text-Chunks, erzeugt Vektoren über `gemini-embedding-001` und speichert sie inkl. Quell-URLs als Metadaten in Pinecone.
 2. **E-Mail-Verarbeitung, Tagging & Drafting (`admissions_rag_responder.example.json`):** Überwacht das Postfach, extrahiert strukturierte Metadaten aus eingehenden E-Mails, recherchiert über den AI Agenten in Pinecone und erstellt einen Gmail-Entwurf inklusive **Programm-Tagging** (für die gezielte Bearbeitung durch Programmverantwortliche), einem dezidierten **`needs_human_review`-Marker**, der angehängten Originalnachricht und Quellen-URLs.
 
+Website Pinecone Indexer
+
+![Website Pinecone Indexer](assets/website_pinecone_indexer.png)
+
+Recruitment RAG Responder
+
+![Recruitment RAG Responder](assets/recruitment_rag_responder.png)
+
 ### Repository-Struktur
 
 ```text
@@ -61,7 +69,6 @@ Während statische PDF-Dokumente in klassischen RAG-Setups schnell veralten, nut
 | :--- | :--- | :--- |
 | `url` | `https://www.klu.org/bachelor-business-administration` | Zu scrappende Hochschul-Webseite |
 | `program` | `BSc Business Administration` | Metadaten-Tag für gezielte Filterung in Pinecone |
-| `category` | `Studiengebühren & Stipendien` | Thematische Einordnung des Inhalts |
 | `active` | `TRUE` / `FALSE` | Steuert, ob die Seite beim monatlichen Lauf indexiert wird |
 | `last_indexed` | `2026-11-29 23:07` | Wird von n8n nach erfolgreichem Lauf automatisch aktualisiert |
 
