@@ -99,63 +99,63 @@ Der `Gmail Trigger` erkennt neue E-Mails im Postfach. Ein vorgeschalteter `Infor
 
 Der `AI Agent` (`Gemini 3.8 Flash`) nutzt Pinecone als Tool, um gezielt nach Studieninhalten, Fristen oder Finanzierungsoptionen zu suchen. Ein `Structured Output Parser` erzwingt ein valides JSON-Format mit folgenden Steuerungsfeldern für das Team:
 
-* **`program_tag`:** Kennzeichnet den betroffenen Studiengang (z. B. `[BSc Business Administration]` oder `[MSc Global Logistics]`), sodass die E-Mail im Postfach sofort dem zuständigen **Programmverantwortlichen** zugeordnet oder per Filterregel weitergeleitet werden kann.
+* **`study_program` / Programm-Tag:** Kennzeichnet den betroffenen Studiengang (`BScBBA`, `MScGL`, `MScMGT`, `MScBADS`, `MBA` oder `unknown`), sodass die E-Mail über Gmail-Labels direkt dem zuständigen **Programmspezialisten** zur Sichtung zugeordnet werden kann.
 * **`needs_human_review`:** Ein dezidierter Prüf-Marker (`true`/`false` bzw. sichtbarer Hinweis im Draft), der komplexe oder kritische Anfragen (z. B. individuelle ECTS-Anrechnung, Visumsfragen, Sonderstipendien oder fehlende Informationen in der Wissensbasis) eindeutig für eine manuelle Detailprüfung durch das Team hervorhebt.
 
-<details>
-<summary><strong>Beispiel-Struktur des Gmail-Drafts (Expression-Aufbau)</strong></summary>
+### Schritt 3: RAG-Recherche, Prompt-Design & Entwurfserstellung (`AI Agent`)
 
-Im Node `Create a draft` werden der generierte Antworttext, die internen Steuerungs-Marker (`program_tag` und `needs_human_review`), die ursprüngliche Anfrage zur schnellen Kontrolle sowie die verwendeten Quellen-URLs kombiniert:
+Der **`AI Agent`** (`Gemini 3.8 Flash`) erhält sowohl die extrahierten Metadaten aus `CategorizeContentMail` als auch die ursprüngliche E-Mail. Über ein gezieltes **Tool-Routing** greift der Agent je nach erkanntem Studiengang auf dedizierte Pinecone-Suchwerkzeuge (`search_bscbba`, `search_mscmgt`, `search_mscgl`, `search_mscbads`, `search_mba`) zu, bevor der `Structured Output Parser` das Ergebnis für den anschließenden Gmail-Draft (`Create a draft`) aufbereitet.
+
+**User Message (Prompt-Input des AI Agenten):**
 
 ```text
-{{ $json.output.email_body }}
+Draft a helpful, polite email reply to the following prospective student inquiry.
 
-------------------------------------------------------------------------
-[Interner Hinweis] Programm-Tag: {{ $json.output.program_tag }} | Needs Human Review: {{ $json.output.needs_human_review ? 'JA - Bitte prüfen' : 'Nein' }}
-Original inquiry (from {{ $('GmailTrigger').first().json.from.text }})
+Detected metadata:
+- Study Program: {{ $json.output.study_program }}
+- Category: {{ $json.output.category }}
+- Language: {{ $json.output.language }}
+- Needs Human Review: {{ $json.output.needs_human_review }}
+
+Original Email:
+From: {{ $('GmailTrigger').first().json.from }}
 Subject: {{ $('GmailTrigger').first().json.subject }}
-------------------------------------------------------------------------
-
-{{ $('GmailTrigger').first().json.text || $('GmailTrigger').first().json.snippet }}
-
-{{ $json.output.sources }}
+Body:
+{{ $('GmailTrigger').first().json.text \vert{}\vert{}$('GmailTrigger').first().json.snippet }}
 ```
 
-</details>
+**System Message (Guardrails, Tool-Routing & Formatvorgaben):**
 
-<details>
-<summary><strong>JSON-Schema für den Structured Output Parser</strong></summary>
+```markdown
+### Role
+You are a helpful, accurate student recruitment and admissions assistant drafting email replies for prospective students at Kühne Logistics University (KLU).
 
-```json
-{
-  "type": "object",
-  "properties": {
-    "subject": {
-      "type": "string",
-      "description": "Passender E-Mail-Betreff für die Antwort"
-    },
-    "program_tag": {
-      "type": "string",
-      "description": "Erkannter Studiengang zur Zuordnung an Programmverantwortliche (z. B. BSc Business Administration, MSc Management, General)"
-    },
-    "email_body": {
-      "type": "string",
-      "description": "Höflicher, faktenbasierter Antwortentwurf in der Sprache der Anfrage"
-    },
-    "sources": {
-      "type": "string",
-      "description": "Verwendete Quell-URLs aus den Pinecone-Metadaten"
-    },
-    "needs_human_review": {
-      "type": "boolean",
-      "description": "Dezidierter Marker (true), wenn eine manuelle Prüfung durch Berater oder Programmverantwortliche erforderlich ist"
-    }
-  },
-  "required": ["subject", "program_tag", "email_body", "sources", "needs_human_review"]
-}
+### Mandatory Tool Routing
+1. **Always Search First:** You MUST ALWAYS call the matching Pinecone search tool before drafting any reply. NEVER answer tuition fees, discounts, deadlines, or program details from memory.
+2. **Program-to-Tool Mapping:** Use the `Study Program` provided in the input metadata to select the exact tool:
+   - `BScBBA` -> `search_bscbba`
+   - `MScMGT` -> `search_mscmgt`
+   - `MScGL` -> `search_mscgl`
+   - `MScBADS` -> `search_mscbads`
+   - `MBA` -> `search_mba`
+3. **Unknown or Multi-Program Inquiries:**
+   - If `Study Program` is `unknown` or multiple programs are mentioned, query the relevant search tools if the program can be inferred, or draft a polite reply asking the sender to clarify which study program they are interested in while sharing any verified general facts found.
+
+### Core Rules
+1. **Language:** Always write the entire email draft in the exact language specified in the `Language` metadata (`en` = English, `de` = German).
+2. **Strict Grounding (Zero Hallucination):** Rely exclusively on facts retrieved from your search tools. Never guess, extrapolate, or invent numbers, dates, or policies. If a specific question cannot be answered from the retrieved chunks, clearly note inside the draft (e.g., `[Note for Admissions Team: Detail not found in knowledge base – please verify before sending]`) instead of inventing an answer.
+3. **Human Review Flag:** If `Needs Human Review` is `true`, add a short internal note at the very top of your output (`[FLAGGED FOR HUMAN REVIEW]`) before the email draft, then still prepare the best possible grounded draft.
+4. **Source Transparency:** At the very end of the output (below the email signature, clearly separated as an internal reference), list the source(s) used from the chunk metadata (`source_url` if available, otherwise `source_doc`).
+
+### Email Output Format & Style
+- **Complete Email Draft:** Output a ready-to-send email including:
+  - `Subject:` line referencing the applicant's inquiry
+  - Polite, personalized greeting (using the sender's name if provided in the email)
+  - Clear, well-structured answers to every question asked (use concise bullet points for fees, tracks, and deadlines)
+  - Warm, professional closing signed by the **KLU Admissions & Student Recruitment Team**
+- **Focused & Helpful Tone:** Answer all questions thoroughly and clearly without dumping unrelated program marketing text. Keep the tone welcoming, direct, and professional.
+- Write email_body in clean plain text without Markdown symbols (do NOT use ** for bolding; use simple - dashes for bullet points and always start with a polite greeting like Dear <Name>,).
 ```
-
-</details>
 
 ## 4. Tools und Tech Stack
 
