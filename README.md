@@ -65,6 +65,7 @@ Während statische PDF-Dokumente in klassischen RAG-Setups schnell veralten, nut
 <details>
 <summary><strong>Aufbau der Google Sheets-Steuerungstabelle & Team-Anleitung</strong></summary>
 
+
 | Spalte | Beispielwert | Funktion im Workflow |
 | :--- | :--- | :--- |
 | `url` | `https://www.klu.org/bachelor-business-administration` | Zu scrappende Hochschul-Webseite |
@@ -108,9 +109,8 @@ Der **`AI Agent`** (`Gemini 3.8 Flash`) erhält sowohl die extrahierten Metadate
 
 
 <details>
-<summary><strong>**User Message (Prompt-Input des AI Agenten):**g</strong></summary>
-
-
+<summary><strong>User Message (Prompt-Input des AI Agenten):</strong></summary>
+<br>
 
 ```text
 Draft a helpful, polite email reply to the following prospective student inquiry.
@@ -130,9 +130,11 @@ Body:
 
 </details>
 
-<details>
-<summary><strong>**System Message (Guardrails, Tool-Routing & Formatvorgaben):**g</strong></summary>
+<br>
 
+<details>
+<summary><strong>System Message (Guardrails, Tool-Routing & Formatvorgaben):</strong></summary>
+<br>
 
 ```markdown
 ### Role
@@ -168,7 +170,7 @@ You are a helpful, accurate student recruitment and admissions assistant draftin
 
 ## 4. Tools und Tech Stack
 
-* **Workflow-Orchestrierung:** n8n (Self-Hosted via Docker / n8n Cloud)
+* **Workflow-Orchestrierung:** n8n (n8n Cloud)
 * **Redaktionelle Wissenssteuerung:** Google Sheets (URL-Verwaltung & Team-Anleitung ohne Code)
 * **LLM & Embeddings:** Google Gemini API (`gemini-3.8-flash` für Reasoning/Drafting, `gemini-embedding-001` für Vektoren)
 * **Vektordatenbank:** Pinecone (Serverless Index)
@@ -177,10 +179,10 @@ You are a helpful, accurate student recruitment and admissions assistant draftin
 
 ## 5. Ergebnisse und Erkenntnisse
 
-* **Webseite als Source of Truth statt statischer PDFs:** Im Unterschied zu einem reinen PDF-Chatbot-Ansatz greift der Workflow direkt auf die Live-Hochschulwebseiten zu und hält den Pinecone-Index über **monatliche Web-Scrapes** aktuell – veraltete Broschüren-Stände werden so vermieden.
+* **Webseite als Source of Truth statt statischer PDFs:** Im Unterschied zu einem reinen PDF-Chatbot-Ansatz greift der Workflow direkt auf die Live-Hochschulwebseiten zu und hält den Pinecone-Index über **monatliche Web-Scrapes** aktuell – veraltete PDF-Stände werden so vermieden.
 * **Self-Service-Pflege durch das Fachteam:** Durch die Entkopplung über Google Sheets kann das Student Recruitment Team neue Studiengänge, Fristen oder FAQ-Seiten eigenständig hinzufügen und aktualisieren, ohne in technische Workflows eingreifen zu müssen.
 * **Klare Zuständigkeiten & Human-in-the-Loop:** Durch das automatische **Programm-Tagging** lassen sich Entwürfe direkt den jeweiligen Programmverantwortlichen zuordnen, während der dezidierte **`needs_human_review`-Marker** komplexe Sonderfälle (wie ECTS-Anrechnungen oder individuelle Stipendienvereinbarungen) zuverlässig für eine manuelle Prüfung markiert.
-* **Transparenter Token-Verbrauch:** Ein typischer Durchlauf mit zwei Pinecone-Abfragen benötigt ca. **8.300 bis 10.000 Tokens** (~90 % Input-Tokens durch System-Prompt und RAG-Kontext, ~10 % Output-Tokens). Details siehe [docs/roi_and_token_analysis.md](docs/roi_and_token_analysis.md).
+* **Transparenter Token-Verbrauch:** Ein typischer Durchlauf mit zwei Pinecone-Abfragen benötigt ca. **8.000 bis 10.000 Tokens** (~90 % Input-Tokens durch System-Prompt und RAG-Kontext, ~10 % Output-Tokens). Details siehe [docs/roi_and_token_analysis.md](docs/roi_and_token_analysis.md).
 * **Hohe Wirtschaftlichkeit:**
   * Monatliche Indexierung der Webseiten (~35.000 Embedding-Tokens pro Update-Lauf): **< 0,01 €**
   * Laufende E-Mail-Beantwortung (10.000 Tokens pro Mail): **~0,01 € bis 0,02 € pro Anfrage** (~58 € bis 115 € API-Kosten pro Jahr bei 250–500 Mails/Monat)
@@ -190,4 +192,3 @@ You are a helpful, accurate student recruitment and admissions assistant draftin
 
 * **Modell-Split optimieren:** Einsatz von `gemini-3.5-flash-lite` für den vorgeschalteten `Information Extractor` zur weiteren Senkung der Input-Token-Kosten.
 * **Differenzielles Re-Indexing:** Ergänzung des monatlichen Web-Scrapes um einen Content-Hash-Vergleich, damit nur tatsächlich geänderte Webseiten neu vektorisiert werden.
-* **HTML-Formatierung & Gmail-Labels:** Umstellung des Gmail-Drafts auf sauberes HTML mit visuell abgesetzter Info-Box für das Programm-Tagging und automatischer Zuweisung von Gmail-Labels auf Basis des `program_tag`-Feldes.
