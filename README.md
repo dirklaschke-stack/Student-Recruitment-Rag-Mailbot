@@ -1,6 +1,6 @@
-# Student Recruitemnt RAG Mailbot
+# Student Recruitment RAG Mailbot
 
-> **Automatisierter E-Mail-Antwort-Workflow für Studieninteressenten-Anfragen auf Basis von **n8n**, **Pinecone**, **Google Sheets** und **Google Gemini**, der eingehende E-Mails klassifiziert, passende Hochschul-Informationen per Vektorsuche abruft und geprüfte Antwortentwürfe inkl. Programm-Tagging, Quellenangaben und Prüfmarkern direkt in Gmail anlegt.**
+> Automatisierter E-Mail-Antwort-Workflow für Studieninteressenten-Anfragen auf Basis von **n8n**, **Pinecone**, **Google Sheets** und **Google Gemini**, der eingehende E-Mails klassifiziert, passende Hochschul-Informationen per Vektorsuche abruft und geprüfte Antwortentwürfe inkl. Programm-Tagging, Quellenangaben und Prüfmarkern direkt in Gmail anlegt.
 
 ## 1. Idee und Kontext
 
@@ -90,16 +90,15 @@ Der `Gmail Trigger` erkennt neue E-Mails im Postfach. Ein vorgeschalteter `Infor
 
 </details>
 
-### Schritt 3: RAG-Recherche, Programm-Tagging & Structured Output
-
-Der `AI Agent` (`Gemini 3.8 Flash`) nutzt Pinecone als Tool, um gezielt nach Studieninhalten, Fristen oder Finanzierungsoptionen zu suchen. Ein `Structured Output Parser` erzwingt ein valides JSON-Format mit folgenden Steuerungsfeldern für das Team:
-
-* **`study_program` / Programm-Tag:** Kennzeichnet den betroffenen Studiengang (`BScBBA`, `MScGL`, `MScMGT`, `MScBADS`, `MBA` oder `unknown`), sodass die E-Mail über Gmail-Labels direkt dem zuständigen **Programmspezialisten** zur Sichtung zugeordnet werden kann.
-* **`needs_human_review`:** Ein dezidierter Prüf-Marker (`true`/`false` bzw. sichtbarer Hinweis im Draft), der komplexe oder kritische Anfragen (z. B. individuelle ECTS-Anrechnung, Visumsfragen, Sonderstipendien oder fehlende Informationen in der Wissensbasis) eindeutig für eine manuelle Detailprüfung durch das Team hervorhebt.
 
 ### Schritt 3: RAG-Recherche, Prompt-Design & Entwurfserstellung (`AI Agent`)
 
-Der **`AI Agent`** (`Gemini 3.8 Flash`) erhält sowohl die extrahierten Metadaten aus `CategorizeContentMail` als auch die ursprüngliche E-Mail. Über ein gezieltes **Tool-Routing** greift der Agent je nach erkanntem Studiengang auf dedizierte Pinecone-Suchwerkzeuge (`search_bscbba`, `search_mscmgt`, `search_mscgl`, `search_mscbads`, `search_mba`) zu, bevor der `Structured Output Parser` das Ergebnis für den anschließenden Gmail-Draft (`Create a draft`) aufbereitet.
+Der **`AI Agent`** (`Gemini 3.8 Flash`) erhält sowohl die extrahierten Metadaten aus `CategorizeContentMail` als auch die ursprüngliche E-Mail. Über ein gezieltes **Tool-Routing** greift der Agent je nach erkanntem Studiengang auf dedizierte Pinecone-Suchwerkzeuge (`search_bscbba`, `search_mscmgt`, `search_mscgl`, `search_mscbads`, `search_mba`) zu, bevor ein `Structured Output Parser` ein valides JSON-Format mit Betreff, E-Mail-Text und Quellenangaben erzeugt.
+
+Dabei greifen zwei zentrale Steuerungsmechanismen für den Arbeitsalltag:
+
+* **Programm-Tagging (`study_program`):** Kennzeichnet den betroffenen Studiengang (`BScBBA`, `MScGL`, `MScMGT`, `MScBADS`, `MBA` oder `unknown`), sodass die E-Mail über Gmail-Labels direkt dem zuständigen **Programmspezialisten** zur Sichtung zugeordnet werden kann.
+* **`needs_human_review`-Marker:** Hebt komplexe oder kritische Anfragen (z. B. individuelle ECTS-Anrechnungen, Visumsfragen, Sonderstipendien oder fehlende Informationen in der Wissensbasis) eindeutig für eine manuelle Detailprüfung durch das Team hervor.
 
 
 <details>
