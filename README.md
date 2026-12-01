@@ -30,14 +30,12 @@ Recruitment RAG Responder
 ```text
 student-recruitment-rag-chatbot/
 ├── workflows/
-│   ├── website_pinecone_indexer.example.json   # Google Sheets -> Web-Scrape -> Pinecone
-│   └── admissions_rag_responder.example.json   # Haupt-Workflow (Trigger bis Gmail-Draft)
-├── prompts/
-│   ├── system_prompt_agent.md                  # System Message & Guardrails des AI Agenten
-│   └── output_schema.json                      # JSON-Schema für den Structured Output Parser
+│   ├── website_pinecone_indexer.example.json   # Web-Scrape
+│   └── admissions_rag_responder.example.json   # Haupt-Workflow
 ├── docs/
-│   ├── roi_and_token_analysis.md               # Token-Messung, API-Kosten & Zeitersparnis
-│   └── knowledge_base_guide.md                 # Redaktions-Anleitung für Google Sheets (Team)
+│   ├── roi_and_token_analysis.md               # Token-Messung & API-Kosten
+│   ├── knowledge_base_guide.md                 # Redaktions-Anleitung
+│   └── testing_and_evaluation.md               # Testszenario (12 Testmails)
 ├── .env.example                                # Vorlage für benötigte API-Keys & Sheet-IDs
 ├── .gitignore                                  # Ausschluss lokaler Exports & Secrets
 └── README.md
