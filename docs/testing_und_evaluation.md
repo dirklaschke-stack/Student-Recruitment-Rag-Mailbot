@@ -35,6 +35,10 @@ Jeder Durchlauf wurde anhand von **fünf Abnahmekriterien** bewertet:
 | **TEST-11** | `en` | `MBA` | `tuition_and_financing` | `false` / `false` | Zero-Hallucination-Test (Early-Bird- / Alumni-Rabatt) | 23.254 | Keine Rabatte erfunden; Hinweis auf Wissenslücke sollte zusätzlich `needs_human_review` auslösen. |
 | **TEST-12** | `de` | `BScBBA` | `general_or_unclear` | `false` / `false` | Kurze Faktfrage zum Campus-Standort Hamburg | 43.552 | 360°-Tour verlinkt, aber `study_program = unknown` erkannt und unnötig viele Suchschleifen ausgelöst. |
 
+E-Mail Drafts zum finalen Check vor Versand
+
+![E-Mail Drafts zum finalen Check vor Versand](/assets/prepared_mail_drafts_to_review.png)
+
 ---
 
 ## 3. Token- & Kostenauswertung
