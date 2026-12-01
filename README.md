@@ -2,6 +2,8 @@
 
 > Automatisierter E-Mail-Antwort-Workflow für Studieninteressenten-Anfragen auf Basis von **n8n**, **Pinecone**, **Google Sheets** und **Google Gemini**, der eingehende E-Mails klassifiziert, passende Hochschul-Informationen per Vektorsuche abruft und geprüfte Antwortentwürfe inkl. Programm-Tagging, Quellenangaben und Prüfmarkern direkt in Gmail anlegt.
 
+![Student Recruitment Mailbot](assets/student_recruitment_rag_mailbot.jpg)
+
 ## 1. Idee und Kontext
 
 Im Student Recruitment und Admissions-Management einer Hochschule gehen täglich zahlreiche wiederkehrende Anfragen zu Studiengängen, Zulassungsvoraussetzungen, Studiengebühren, Stipendien und Fristen ein. Die manuelle Recherche in verschiedenen Programmbeschreibungen, die Zuordnung zu den jeweiligen Programmverantwortlichen und das Ausformulieren individueller Antworten binden wertvolle Beratungszeit.
