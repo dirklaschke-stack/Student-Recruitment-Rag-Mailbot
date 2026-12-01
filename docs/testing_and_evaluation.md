@@ -37,7 +37,7 @@ Jeder Durchlauf wurde anhand von **fünf Abnahmekriterien** bewertet:
 
 E-Mail Drafts zum finalen Check vor Versand
 
-![E-Mail Drafts zum finalen Check vor Versand](/assets/prepared_mail_drafts_to_review.png)
+![E-Mail Drafts zum finalen Check vor Versand](../assets/prepared_mail_drafts_to_review.png)
 
 ---
 
