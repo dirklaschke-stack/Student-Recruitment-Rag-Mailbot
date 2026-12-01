@@ -2,8 +2,6 @@
 
 Diese Auswertung verbindet die gemessenen Token-Werte aus der 12-teiligen End-to-End-Testreihe (`Gemini 3.8 Flash`) mit einer Vollkosten-Wirtschaftlichkeitsrechnung für das Student Recruitment & Admissions Team einer Hochschule.
 
----
-
 ## 1. Annahmen und Modellgrundlage
 
 * **E-Mail-Volumen:** **250 bis 500 Anfragen/Monat** (**3.000 bis 6.000 Anfragen/Jahr**).
@@ -17,11 +15,10 @@ Diese Auswertung verbindet die gemessenen Token-Werte aus der 12-teiligen End-to
   * **Status quo (ohne Assistent):** **5,0 Minuten** pro E-Mail (Sichtung, Recherche auf der Website/in PDFs, Zuordnung, Formulierung).
   * **Szenario A – Konservativ (-50 %):** **2,5 Minuten** pro E-Mail (**2,5 Min. Zeitgewinn** = **1,26 € Ersparnis/Mail**).
   * **Szenario B – Optimiert (-80 %):** **1,0 Minute** pro E-Mail nach Umsetzung der Test-Optimierungen (**4,0 Min. Zeitgewinn** = **2,02 € Ersparnis/Mail**).
-* **Gemessener Token-Verbrauch (`Gemini 3.8 Flash`):**
+* **Gemessener Token-Verbrauch & API-Preise (`Gemini 3.8 Flash`):**
   * Gesamt über 12 Testläufe: **200.981 Tokens**
-  * **Durchschnitt:** **16.748 Tokens / E-Mail** (Median: **14.129 Tokens**, Spanne: **7.556 bis 43.552 Tokens**)
-
----
+  * **Durchschnitt:** **16.748 Tokens / E-Mail** (Median: **14.129 Tokens**, Spanne: **7.556 bis 43.552 Tokens**; Aufteilung ca. **90 % Input-Tokens** / **10 % Output-Tokens**).
+  * **API-Standardpreise:** **1,50 $** / 1 Mio. Input-Tokens, **7,50 $** / 1 Mio. Output-Tokens.
 
 ## 2. Zeit- und Personalkostenersparnis (Arbeitgeber-Vollkosten)
 
@@ -43,29 +40,30 @@ Diese Auswertung verbindet die gemessenen Token-Werte aus der 12-teiligen End-to
 
 *(Hinweis: Würde man statt 1.800 produktiven Stunden mit 2.080 nominalen Stunden rechnen, läge der Vollkosten-Stundensatz bei 26,18 €/Std. und die jährliche Ersparnis im optimierten Szenario bei 5.235,58 € bzw. 10.471,15 €).*
 
----
+## 3. Token-Volumen & API-Kosten
 
-## 3. Token-Volumen & Einfluss der Test-Erkenntnisse
+Auf Basis des real gemessenen Durchschnitts von **16.748 Tokens pro E-Mail** (~15.073 Input-Tokens und ~1.675 Output-Tokens) sowie einem kalkulatorischen Wechselkurs von **1,00 $ = 0,92 €** ergeben sich folgende laufende API-Kosten:
 
-Auf Basis des real gemessenen Durchschnitts von **16.748 Tokens pro E-Mail** (`Gemini 3.8 Flash`) ergibt sich folgender laufender Token-Bedarf:
+| Kennzahl (`Gemini 3.8 Flash`) | 250 Mails / Monat (3.000 / Jahr) | 500 Mails / Monat (6.000 / Jahr) |
+| :--- | :---: | :---: |
+| **Token-Volumen / Monat** | ~4,19 Mio. Tokens | ~8,37 Mio. Tokens |
+| **Token-Volumen / Jahr** | ~50,25 Mio. Tokens | ~100,49 Mio. Tokens |
+| **API-Kosten / E-Mail** *(1,50 $ / 7,50 $ pro 1M)* | **~0,035 $** (~0,032 €) | **~0,035 $** (~0,032 €) |
+| **API-Kosten / Monat** | **~8,79 $** (~8,09 €) | **~17,59 $** (~16,18 €) |
+| **API-Kosten / Jahr** | **~105,53 $** (~97,08 €) | **~211,05 $** (~194,17 €) |
+| **Monatliche Indexierung (Pinecone-Update)** | < 0,10 € / Jahr | < 0,10 € / Jahr |
 
-* **Bei 250 Mails/Monat:** ~**4,19 Mio. Tokens / Monat** (~**50,25 Mio. Tokens / Jahr**)
-* **Bei 500 Mails/Monat:** ~**8,37 Mio. Tokens / Monat** (~**100,49 Mio. Tokens / Jahr**)
-* **Monatliches Website-Re-Indexing (`gemini-embedding-001`):** ~**35.000 Tokens / Monat** (~**420.000 Tokens / Jahr** – vernachlässigbar gering)
+## 4. Netto-Wirtschaftlichkeit (Brutto-Ersparnis abzüglich API-Kosten)
 
-### Wie die Test-Erkenntnisse den ROI direkt absichern
+| Szenario | 250 Mails / Monat (3.000 / Jahr) | 500 Mails / Monat (6.000 / Jahr) |
+| :--- | :---: | :---: |
+| **Netto-Ersparnis Szenario B (1,0 Min./Mail)** | **~5.953 € / Jahr** (~496 €/Monat) | **~11.906 € / Jahr** (~992 €/Monat) |
+| **Netto-Ersparnis Szenario A (2,5 Min./Mail)** | **~3.684 € / Jahr** (~307 €/Monat) | **~7.368 € / Jahr** (~614 €/Monat) |
 
-Damit die **1,0-Minuten-Bearbeitungszeit (Szenario B)** im Alltag zuverlässig erreicht wird, greifen drei Erkenntnisse aus den 12 Testläufen unmittelbar auf die Prüfzeit und den Token-Verbrauch ein:
+*(Hinweis: Eventuelle laufende Infrastrukturkosten für n8n Cloud oder Pinecone Serverless liegen je nach gewähltem Tarif bei ca. 0 € bis 25 € pro Monat und ändern am deutlich positiven ROI nichts).*
 
-1. **Prominente Prüfhinweise & `needs_human_review`-Kopplung:** Stehen `[Note for Admissions Team...]`-Hinweise ganz oben vor dem Entwurf statt im Fließtext (wie noch in `TEST-01` und `TEST-11`), erkennt das Team auf einen Blick, ob eine manuelle Ergänzung nötig ist – Standardmails lassen sich dadurch in unter einer Minute prüfen und absenden.
-2. **Weniger Suchschleifen durch vollständige Basisdaten:** In `TEST-12` führte eine fehlende Campus-Adresse zu `study_program = unknown` und **43.552 Tokens** (mehr als dem 2,5-fachen des Durchschnitts). Die Ergänzung von Standort-Basisdaten und verlinkten Curriculum-PDFs senkt sowohl Token-Spitzen als auch Rückfragen.
-3. **Zielgruppengerechte Tonalität (Du-Ansprache bei Bachelor/Master):** Reduziert manuelles Umschreiben deutscher Entwürfe vor dem Versand.
+## 5. Einfluss der Test-Erkenntnisse & Optimierungshebel
 
----
-
-## 4. Fazit & Weitere Optimierungshebel
-
-* **Starker Business Case:** Selbst nach Abzug der geringen laufenden API-Kosten für ein Flash-Modell und die monatliche Pinecone-Indexierung bleibt im optimierten Szenario eine **Netto-Wertschöpfung von rund 6.000 € bis 12.000 € pro Jahr** (200 bis 400 gewonnene Beratungsstunden).
-* **Nächste Effizienzhebel:**
-  * **Modell-Split:** Einsatz eines noch schlankeren Modells (z. B. `gemini-3.5-flash-lite`) für den vorgeschalteten `Information Extractor` (`CategorizeContentMail`).
-  * **Differenzielles Re-Indexing:** Content-Hash-Abgleich im monatlichen Scrape-Workflow, damit nur tatsächlich geänderte Webseiten neu vektorisiert werden.
+* **Ausreißer reduzieren (`TEST-12` mit 43.552 Tokens):** Wenn Anfragen als `unknown` klassifiziert werden oder Basisinformationen (z. B. Campus-Anschrift, Curriculum-PDFs) fehlen, entstehen mehrfache ReAct-/Tool-Schleifen und doppelter bis dreifacher Token-Verbrauch. Durch gezielte Ergänzung der Wissensbasis sinkt der Durchschnittswert pro Anfrage voraussichtlich unter 13.000 Tokens.
+* **Voraussetzung für Szenario B (1,0 Minute Prüfzeit):** Damit das Team Entwürfe tatsächlich in einer Minute prüfen und absenden kann, müssen interne Hinweise (`[Note for Admissions Team...]`) konsequent ganz oben stehen, zuverlässig an `needs_human_review` gekoppelt sein und deutsche Antworten direkt in der passenden Du-Ansprache formuliert werden.
+* **Modell-Split für Klassifizierung:** Der Einsatz von `gemini-3.5-flash-lite` im vorgeschalteten `Information Extractor` bietet weiteres Einsparpotenzial bei den Input-Tokens.
